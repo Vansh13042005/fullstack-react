@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getTasks, addTask, deleteTask, updateTask } from "../services/api";
 import "./Dashboard.css";
 
@@ -7,11 +7,12 @@ export default function Dashboard() {
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [filter, setFilter] = useState("all"); // all, active, completed
+  const [filter, setFilter] = useState("all");
 
   const token = localStorage.getItem("token");
 
-  const loadTasks = async () => {
+  // ✅ FIX: useCallback use kiya
+  const loadTasks = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getTasks(token);
@@ -21,7 +22,7 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   const handleAdd = async () => {
     if (!title.trim()) return;
@@ -40,7 +41,7 @@ export default function Dashboard() {
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this task?")) return;
-    
+
     try {
       await deleteTask(id, token);
       await loadTasks();
@@ -69,7 +70,7 @@ export default function Dashboard() {
     }
   };
 
-  const filteredTasks = tasks.filter(task => {
+  const filteredTasks = tasks.filter((task) => {
     if (filter === "active") return !task.completed;
     if (filter === "completed") return task.completed;
     return true;
@@ -77,17 +78,18 @@ export default function Dashboard() {
 
   const stats = {
     total: tasks.length,
-    completed: tasks.filter(t => t.completed).length,
-    active: tasks.filter(t => !t.completed).length
+    completed: tasks.filter((t) => t.completed).length,
+    active: tasks.filter((t) => !t.completed).length,
   };
 
+  // ✅ FIX: dependency properly add kiya
   useEffect(() => {
     if (!token) {
       window.location.href = "/";
       return;
     }
     loadTasks();
-  }, []);
+  }, [token, loadTasks]);
 
   return (
     <div className="dashboard-container">
